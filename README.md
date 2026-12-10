@@ -104,29 +104,38 @@ Tick boxes as you go (`[ ]` → `[x]`).
 - [ ] 🛠 Mini-project: research agent rebuilt with LangChain + your documents
 
 ### Phase 4: LangGraph (Weeks 4–5) → `04-langgraph/`
-- [ ] State, nodes, edges, reducers, conditional routing
-- [ ] Persistence / checkpointers, short- and long-term memory
-- [ ] Human-in-the-loop (`interrupt`), streaming, time travel
-- [ ] Patterns: router, chaining, map-reduce, reflection, plan-and-execute
-- [ ] Multi-agent: supervisor, hierarchical, handoffs, subgraphs
-- [ ] 🛠 Multi-agent "startup research analyst"
+- [ ] 01 Graph basics: state, nodes, edges, reducers, conditional routing
+- [ ] 02 The agent loop as a graph: `ToolNode`, step limits, retries
+- [ ] 03 Persistence: checkpointers, threads, trimming, long-term memory store
+- [ ] 04 Human-in-the-loop (`interrupt`), streaming, time travel
+- [ ] 05 Workflow patterns: chaining, routing with `Command`, parallel, map-reduce with `Send`
+- [ ] 06 Reflection and plan-and-execute
+- [ ] 07 Multi-agent: supervisor + subagents, handoffs, subgraphs
+- [ ] 🛠 Mini-project: multi-agent "startup research analyst"
 
 ### Phase 5: Observability & evals (Week 6a) → `05-observability-evals/`
-- [ ] LangSmith datasets, experiments, LLM-as-judge, online monitoring
-- [ ] Agent evals: final answer, trajectory, single step
-- [ ] Langfuse / Arize Phoenix / OpenTelemetry overview
-- [ ] 🛠 Eval suite for the Phase 4 project
+- [ ] 01 Evals by hand: dataset, target, code evaluators, LLM-as-judge, comparing versions
+- [ ] 02 LLM-as-judge: calibration against human labels, pairwise, groundedness
+- [ ] 03 Agent evals: final answer, trajectory, single step, efficiency
+- [ ] 04 LangSmith datasets and experiments (`evaluate()`)
+- [ ] 05 Tracing with OpenTelemetry (Anthropic SDK spans; Langfuse / Phoenix / LangSmith as backends)
+- [ ] 06 Production monitoring: dashboard, online evals, alerts, data flywheel
+- [ ] 🛠 Mini-project: eval suite for the Phase 4 startup analyst
 
 ### Phase 6: Ecosystem (Week 6b) → `06-ecosystem/`
-- [ ] Guardrails & security (prompt injection, tool permissions, PII)
-- [ ] Reliability: retries, fallbacks, caching, rate limits
-- [ ] Tour: OpenAI Agents SDK, Pydantic AI, CrewAI (MCP and the Claude Agent SDK are covered in Phase 8)
+- [ ] 01 Prompt injection: attacks, measured defences, least privilege, code-enforced tool policies
+- [ ] 02 Guardrails: input/PII filters, output filters, validators with retry, authorisation by role
+- [ ] 03 Reliability: retries, timeouts, fallbacks, rate limits, caching, idempotent tools
+- [ ] 04–06 Tour: Pydantic AI, OpenAI Agents SDK, CrewAI (MCP and the Claude Agent SDK are covered in Phase 8)
+- [ ] 🛠 Mini-project: red-team an agent and harden it (attack success rate vs usefulness)
 
 ### Phase 7: Production (Week 7) → `07-production/`
-- [ ] FastAPI + streaming (SSE), simple frontend
-- [ ] Postgres checkpointer, Docker, deployment
-- [ ] Cost engineering: model routing, prompt caching, token budgets
-- [ ] LLM system design practice
+- [ ] 01 FastAPI basics: validation, auth dependencies, Server-Sent Events, safe errors
+- [ ] 02 The agent as a service (`app/`): streaming events, human approval over HTTP, guards
+- [ ] 03 Postgres checkpointer: restarts, deleting user data, pruning; Docker compose
+- [ ] 04 Cost engineering: token breakdown, prompt caching, model routing checked by evals, effort, batch
+- [ ] 05 LLM system design practice (framework, estimation numbers, worked designs)
+- [ ] 🛠 Mini-project: deploy, load test and harden the API
 
 ### Phase 8: Build & extend Claude Code (Week 8) → `08-claude-code/`
 - [ ] 01 Claude Code as an agent: the loop, mapped to Phases 1–5
@@ -147,7 +156,7 @@ Tick boxes as you go (`[ ]` → `[x]`).
 
 ---
 
-Phases 4–7 and 9 are written when you reach them, so each one fits your pace and questions
+Phase 9 is written when you reach it, so each one fits your pace and questions
 and uses the latest LangChain/LangGraph APIs (they change often).
 
 ---
@@ -196,6 +205,32 @@ Everything from the phase READMEs in one place. ⭐ = start here. Each phase REA
 - ⭐ 📖 [LangSmith observability quickstart](https://docs.langchain.com/langsmith/observability-quickstart)
 - 🎓 [Intro to Building Agents](https://academy.langchain.com/bundles/intro-to-building-agents) (LangChain Academy, free)
 - 📖 [LangChain v1 release notes](https://docs.langchain.com/oss/python/releases/langchain-v1): check this before following older tutorials
+
+### Phase 4: LangGraph
+- ⭐ 🎓 [Introduction to LangGraph](https://academy.langchain.com/courses/intro-to-langgraph) (LangChain Academy, free)
+- ⭐ 📖 [Building effective agents](https://www.anthropic.com/engineering/building-effective-agents) (Anthropic): the workflow patterns in lessons 05–06
+- ⭐ 📖 [How we built our multi-agent research system](https://www.anthropic.com/engineering/multi-agent-research-system) (Anthropic): a production version of the project
+- 📖 [Interrupts](https://docs.langchain.com/oss/python/langgraph/interrupts) · [Persistence](https://docs.langchain.com/oss/python/langgraph/persistence) · [Multi-agent](https://docs.langchain.com/oss/python/langchain/multi-agent)
+- 📓 [langgraph-101](https://github.com/langchain-ai/langgraph-101) (official notebooks)
+
+### Phase 5: Observability & evals
+- ⭐ 📖 [Demystifying evals for AI agents](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents) (Anthropic)
+- ⭐ 🎓 [Introduction to Agent Observability & Evaluations](https://academy.langchain.com/courses/intro-to-langsmith) (LangChain Academy, free)
+- ⭐ 📖 [Your AI product needs evals](https://hamel.dev/blog/posts/evals/) · [Using LLM-as-a-judge](https://hamel.dev/blog/posts/llm-judge/) (Hamel Husain)
+- 📖 [LangSmith evaluation](https://docs.langchain.com/langsmith/evaluation) · [OpenTelemetry for the Claude API](https://platform.claude.com/docs/en/manage-claude/opentelemetry) · [OTel GenAI conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/)
+- 🔧 [Langfuse](https://langfuse.com/docs/opentelemetry/get-started) · [Arize Phoenix](https://arize.com/docs/phoenix) (open-source tracing backends)
+
+### Phase 6: Ecosystem
+- ⭐ 📖 [The lethal trifecta for AI agents](https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/) (Simon Willison)
+- ⭐ 📖 [OWASP Top 10 for LLM Applications](https://genai.owasp.org/llm-top-10/)
+- 📖 [Design Patterns for Securing LLM Agents against Prompt Injections](https://arxiv.org/abs/2506.08837) (paper)
+- 📖 [Pydantic AI](https://ai.pydantic.dev/) · [OpenAI Agents SDK](https://openai.github.io/openai-agents-python/) · [CrewAI](https://docs.crewai.com/)
+
+### Phase 7: Production
+- ⭐ 📖 [FastAPI tutorial](https://fastapi.tiangolo.com/) · [Server-Sent Events](https://fastapi.tiangolo.com/tutorial/server-sent-events/)
+- ⭐ 📖 [Prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) · [Batch processing](https://platform.claude.com/docs/en/build-with-claude/batch-processing) (Claude docs)
+- ⭐ 📖 [Building a generative AI platform](https://huyenchip.com/2024/07/25/genai-platform.html) (Chip Huyen)
+- 📖 [Patterns for building LLM-based systems & products](https://eugeneyan.com/writing/llm-patterns/) (Eugene Yan) · [The Twelve-Factor App](https://12factor.net/)
 
 ### Phase 8: Build & extend Claude Code
 - ⭐ 📖 [Claude Code docs](https://code.claude.com/docs/en/overview): features change monthly; also an MCP server at `https://code.claude.com/docs/mcp`

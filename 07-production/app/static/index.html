@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<!--
+  A minimal chat UI for the Nimbus support API: plain HTML + JavaScript, no build step.
+  It shows the 3 things a streaming agent UI needs:
+    1. tokens appearing as they're generated (SSE "token" events)
+    2. progress while tools run ("tool" events)
+    3. a paused run waiting for a human ("interrupt" event) → here, a staff approval card
+  EventSource (the browser's built-in SSE client) only supports GET, so we POST with fetch() and parse
+  the "event: ...\ndata: ...\n\n" stream ourselves (parseSSE below).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nimbus support</title>
+<style>
+  :root { --bg:#f6f7fb; --card:#fff; --ink:#1d2433; --muted:#6b7385; --accent:#4f46e5; --line:#e3e6ef; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui, -apple-system, sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width:760px; margin:0 auto; padding:24px 16px 120px; }
+  header { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+  h1 { font-size:20px; margin:0; }
+  .keys { font-size:13px; color:var(--muted); display:flex; gap:8px; align-items:center; }
+  .keys input { width:110px; padding:4px 6px; border:1px solid var(--line); border-radius:6px; }
+  #log { margin-top:20px; display:flex; flex-direction:column; gap:12px; }
+  .msg { padding:10px 14px; border-radius:12px; max-width:85%; white-space:pre-wrap; }
+  .user { align-self:flex-end; background:var(--accent); color:#fff; }
+  .bot { align-self:flex-start; background:var(--card); border:1px solid var(--line); }
+  .meta { font-size:12px; color:var(--muted); margin-top:6px; }
+  .tools { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:6px; }
+  .chip { font-size:12px; padding:2px 8px; border-radius:999px; background:#eef0ff; color:#3730a3; }
+  .approval { border:1px solid #f59e0b; background:#fffbeb; border-radius:12px; padding:12px 14px; }
+  .approval button { margin-right:8px; padding:6px 12px; border-radius:8px; border:0; cursor:pointer; }
+  .approve { background:#16a34a; color:#fff; } .decline { background:#dc2626; color:#fff; }
+  form { position:fixed; bottom:0; left:0; right:0; background:var(--bg); border-top:1px solid var(--line); }
+  form div { max-width:760px; margin:0 auto; padding:14px 16px; display:flex; gap:8px; }
+  textarea { flex:1; resize:none; padding:10px; border-radius:10px; border:1px solid var(--line); font:inherit; }
+  button.send { padding:0 18px; border:0; border-radius:10px; background:var(--accent); color:#fff; font-weight:600; }
+  .error { color:#b91c1c; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>☁️ Nimbus support</h1>
+    <div class="keys">
+      customer key <input id="customerKey" value="demo-key">
+      staff key <input id="staffKey" value="staff-key">
+      <button id="newChat">New chat</button>
+    </div>
+  </header>
+  <div id="log"></div>
+</main>
+<form id="form">
+  <div>
+    <textarea id="input" rows="2" placeholder="Try: I bought Pro annual 3 days ago (order A-1001). Can I get a full refund?"></textarea>
+    <button class="send">Send</button>
+  </div>
+</form>
+<script>
+let threadId = null;
+const log = document.getElementById("log");
+
+function bubble(cls, text = "") {
+  const div = document.createElement("div");
+  div.className = "msg " + cls;
+  div.textContent = text;
+  log.appendChild(div);
+  window.scrollTo(0, document.body.scrollHeight);
+  return div;
+}
+
+// Read an SSE response body and call onEvent(name, data) for each event.
+async function parseSSE(response, onEvent) {
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    let end;
+    while ((end = buffer.indexOf("\n\n")) >= 0) {          // events are separated by a blank line
+      const raw = buffer.slice(0, end); buffer = buffer.slice(end + 2);
+      let name = "message", data = "";
+      for (const line of raw.split("\n")) {
+        if (line.startsWith("event:")) name = line.slice(6).trim();
+        else if (line.startsWith("data:")) data += line.slice(5).trim();
+      }
+      if (data) onEvent(name, JSON.parse(data));
+    }
+  }
+}
+
+// Render one streamed run (a chat turn, or a resumed run) into a bot bubble.
+async function render(response) {
+  const bot = bubble("bot");
+  const tools = document.createElement("div"); tools.className = "tools";
+  const text = document.createElement("div");
+  const meta = document.createElement("div"); meta.className = "meta";
+  bot.append(tools, text, meta);
+  if (!response.ok) {                                         // 401, 403, 409, 422, 429... arrive as JSON
+    const body = await response.json().catch(() => ({}));
+    text.innerHTML = `<span class="error">${response.status}: ${JSON.stringify(body.detail ?? body)}</span>`;
+    return;
+  }
+  await parseSSE(response, (event, data) => {
+    if (event === "token") text.textContent += data.text;
+    else if (event === "tool") {
+      const chip = document.createElement("span"); chip.className = "chip";
+      chip.textContent = (data.status === "started" ? "⚙️ " : "✔ ") + data.name;
+      tools.appendChild(chip);
+    }
+    else if (event === "interrupt") approvalCard(data);
+    else if (event === "error") text.innerHTML += `<span class="error">${data.message}</span>`;
+    else if (event === "done") {
+      threadId = data.thread_id;
+      if (!text.textContent) text.textContent = data.paused_for_approval ? "⏸ Waiting for a staff member to approve…" : "";
+      meta.textContent = `${data.model_calls} model calls · ${data.latency_s}s · $${data.cost_usd.toFixed(4)}`;
+    }
+    window.scrollTo(0, document.body.scrollHeight);
+  });
+}
+
+// A pending refund: in a real product this card lives in a STAFF dashboard, not in the customer's chat.
+function approvalCard(req) {
+  const card = document.createElement("div"); card.className = "approval";
+  card.innerHTML = `<b>🧑‍💼 Staff approval needed</b><br>Refund <b>$${req.amount}</b> on <b>${req.order_id}</b><br>
+    <small>${req.reason}</small><br><br>`;
+  for (const [label, approved] of [["Approve", true], ["Decline", false]]) {
+    const b = document.createElement("button");
+    b.textContent = label; b.className = approved ? "approve" : "decline";
+    b.onclick = async () => {
+      card.querySelectorAll("button").forEach(x => x.disabled = true);
+      const res = await fetch(`/staff/threads/demo-user/${threadId}/resume`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-API-Key": document.getElementById("staffKey").value },
+        body: JSON.stringify({ approved, note: approved ? "" : "Outside policy" }),
+      });
+      await render(res);
+    };
+    card.appendChild(b);
+  }
+  log.appendChild(card);
+}
+
+document.getElementById("form").onsubmit = async (e) => {
+  e.preventDefault();
+  const input = document.getElementById("input");
+  const message = input.value.trim();
+  if (!message) return;
+  input.value = "";
+  bubble("user", message);
+  const res = await fetch("/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-API-Key": document.getElementById("customerKey").value },
+    body: JSON.stringify({ message, thread_id: threadId }),
+  });
+  await render(res);
+};
+document.getElementById("input").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); document.getElementById("form").requestSubmit(); }
+});
+document.getElementById("newChat").onclick = () => { threadId = null; log.innerHTML = ""; };
+</script>
+</body>
+</html>

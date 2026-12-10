@@ -18,3 +18,12 @@ __pycache__/
 .claude/settings.local.json
 CLAUDE.local.md
 .claude/worktrees/
+
+# Reports the projects write (keep the folders themselves)
+*/project/workspace/*
+!*/project/workspace/.gitkeep
+
+# Eval results and simulated logs (Phase 5)
+05-observability-evals/results/
+05-observability-evals/project/results/
+06-ecosystem/project/results/

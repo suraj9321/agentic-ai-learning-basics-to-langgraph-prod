@@ -1,0 +1,11 @@
+# Keep the Docker build context small and secret-free.
+.env
+.env.*
+.git
+.venv
+.cache
+**/__pycache__
+**/results
+**/workspace
+notes
+.claude

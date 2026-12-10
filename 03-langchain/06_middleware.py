@@ -166,8 +166,17 @@ def show_history_size(state, runtime):
     return None
 
 
+# ⚠️ GOTCHA: newer Claude models sometimes "think" before answering, and each thinking block is
+# signed for the exact conversation that came before it. Summarisation REWRITES that earlier
+# conversation, so a kept assistant message with a thinking block fails with a 400:
+# "Invalid `signature` in `thinking` block. The block is bound to a different conversation."
+# It's intermittent, because the model only thinks on some turns. A short chat doesn't need
+# thinking, so we turn it off for this agent. (Haiku 5.5 allows "disabled" at its default
+# effort. On models where thinking can't be disabled, keep the history append-only instead.)
+no_think = init_chat_model("anthropic:claude-haiku-5-5", max_tokens=4000, thinking={"type": "disabled"})
+
 chat = create_agent(
-    cheap, tools=[],
+    no_think, tools=[],
     middleware=[
         # When history exceeds 6 messages, replace older ones with a summary, keeping the last 2.
         SummarizationMiddleware(model=cheap, trigger=("messages", 6), keep=("messages", 2)),

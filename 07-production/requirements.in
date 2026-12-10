@@ -1,0 +1,17 @@
+# Direct dependencies of the Nimbus support API only (not the whole course).
+# Pinned versions are generated into requirements.txt with:
+#   uv pip compile 07-production/requirements.in --python-version 3.14 -o 07-production/requirements.txt
+fastapi
+uvicorn[standard]
+pydantic-settings
+langchain
+langchain-anthropic
+langgraph
+langgraph-checkpoint-postgres
+psycopg[binary,pool]
+fastembed
+rank-bm25
+numpy
+pypdf
+rich
+python-dotenv

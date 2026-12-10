@@ -56,13 +56,15 @@ trace.show_response(response, label="no context")
 # ---------------------------------------------------------------------------
 trace.step("2. RAG: retrieve, then answer from the documents")
 
-SYSTEM = """You are Nimbus's customer support assistant.
-Answer ONLY using the documents provided in <documents>. Rules:
-- Cite the document id in square brackets after each fact, e.g. [pricing.md#2].
-- If the documents don't contain the answer, say "I don't know based on our docs" and suggest
-  contacting support. Never use outside knowledge about Nimbus.
-- If documents disagree, trust the one with the most recent `updated` date and mention the change.
-- Be concise: 2-4 sentences."""
+SYSTEM = """Answer the question"""
+
+# """You are Nimbus's customer support assistant.
+# Answer ONLY using the documents provided in <documents>. Rules:
+# - Cite the document id in square brackets after each fact, e.g. [pricing.md#2].
+# - If the documents don't contain the answer, say "I don't know based on our docs" and suggest
+#   contacting support. Never use outside knowledge about Nimbus.
+# - If documents disagree, trust the one with the most recent `updated` date and mention the change.
+# - Be concise: 2-4 sentences."""
 
 
 def rag_answer(question: str, k: int = 4) -> str:
@@ -84,7 +86,12 @@ def rag_answer(question: str, k: int = 4) -> str:
     return text_of(response)
 
 
-print("\n💬", rag_answer(question))
+for question in [
+    "Why this company is called Nimbus",
+    "How did nimbus ceo met the cofounder",
+    "Nimbus ceo's favorite color",
+    ]:
+    print("\n💬", rag_answer(question))
 # Open the 📤 REQUEST panel above: THAT is RAG. The model sees your documents in the prompt.
 # Nothing was trained or fine-tuned. Change a doc and the answer changes immediately.
 
@@ -107,6 +114,17 @@ print("\n💬", rag_answer("Can I get my money back? What's the guarantee period
 # faq_2024.md says 30 days, refunds_and_billing.md (updated 2026) says 14. Because we pass
 # `updated` in each <document> tag and the system prompt says to trust the newest, the model
 # can resolve the conflict. Without that metadata it might pick either one.
+
+
+# ---------------------------------------------------------------------------
+# 4b. An answer that needs arithmetic
+# ---------------------------------------------------------------------------
+trace.step("4b. The docs give a formula, not the number")
+print("\n💬", rag_answer("What's the price of Pro billed annually?"))
+# 💡 WHY: retrieval can only find text that exists. The docs give the monthly price and the
+# annual discount rule, so the model has to do the maths itself. Check its number by hand.
+# ⚠️ GOTCHA: LLMs are usually fine with simple arithmetic but can slip on it. In lesson 06
+# the agent hands calculations to a calculator tool instead (like `05_tool_calling.py`).
 
 
 # ---------------------------------------------------------------------------
@@ -149,7 +167,8 @@ trace.show_totals("Lesson 04 totals")
 # 🧪 TRY:
 #   1. Remove the "If documents disagree..." rule and re-run section 4. Does the answer change?
 #   2. Set k=1 and k=10 in section 2. What happens to answer quality and to input tokens/cost?
-#   3. Ask "What's the price of Pro billed annually?" The doc has the formula. Does the model
-#      calculate correctly? (In lesson 06 the agent can use a calculator tool.)
+#   3. Section 4b asks for the annual Pro price. Work it out from the pricing doc yourself:
+#      did the model get it right? Try other plans or seat counts too.
 #   4. Put the question BEFORE the documents in the prompt. Any difference? (Small here; it
 #      matters with long contexts.)
+

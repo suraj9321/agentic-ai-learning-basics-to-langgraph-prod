@@ -21,10 +21,10 @@ This repo is a hands-on course (basics → LangGraph in production). The person 
 - Every lesson starts with a docstring: what it teaches, and a `Run:` line.
 - LLM calls go through `course_utils/trace.py` (`trace.show_request` / `show_response` / `show_tool_call`);
   LangChain runs use the `Tracer` callback from `course_utils/lc_trace.py`.
-- Shared helpers live in `course_utils/` (`tools.py`, `rag.py`, `trace.py`, `lc_trace.py`). Reuse them.
+- Shared helpers live in `course_utils/` (`tools.py`, `rag.py`, `trace.py`, `lc_trace.py`, `evals.py`). Reuse them.
 - The model comes from `MODEL` in `.env`. Never hard-code API keys; never read or print `.env`.
 
 ## Layout
-`00-setup/` · `01-llm-basics/` · `02-rag/` · `03-langchain/` · `08-claude-code/` (later phases are added
+`00-setup/` · `01-llm-basics/` · `02-rag/` · `03-langchain/` · `04-langgraph/` · `05-observability-evals/` · `06-ecosystem/` · `07-production/` · `08-claude-code/` (later phases are added
 over time). Each phase has `README.md`, numbered lessons, `exercises.md` and a `project/`.
 Learner notes: `notes/interview-qa.md` (their own words; don't rewrite answers unless asked) and `notes/ideas.md`.
